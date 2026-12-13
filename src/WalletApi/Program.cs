@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using WalletApi.Common;
+using WalletApi.Common.OpenApi;
 using WalletApi.Data;
+using WalletApi.Features.Auth;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -8,8 +10,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<AppDbContext>((services, options) =>
     options.UseSqlServer(services.GetRequiredService<IConfiguration>().GetConnectionString("Default")));
 
+builder.Services.AddControllers();
+builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
+builder.Services.AddWalletAuth();
 
 var app = builder.Build();
 
@@ -24,6 +29,17 @@ if (string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("Default")))
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
-app.MapHealthChecks("/api/health");
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi().AllowAnonymous();
+    app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "wallet-api"));
+}
+
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllers();
+app.MapHealthChecks("/api/health").AllowAnonymous();
 
 app.Run();
