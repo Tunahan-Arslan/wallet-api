@@ -19,5 +19,5 @@ New decisions are appended. Status: `Proposed` (waiting for the owner) or `Accep
 | D-12 | Accepted | Own `Users` table, `PasswordHasher`, JWT without refresh token | Small and clear | Full ASP.NET Core Identity |
 | D-13 | Accepted | Integration tests on real SQL Server, one throw-away database per run; CI uses a container with a per-run password | Locks and constraints must be real | In-memory provider, SQLite |
 | D-14 | Accepted | Upper limit per operation: 1,000,000.00 TRY (`AmountRules.MaxPerOperation`) | plan.md requires a limit but did not set its value | No limit (overflow risk on sums) |
-| D-15 | Proposed | Registering an existing e-mail answers `409`; registration is rate limited | Without e-mail verification a new account cannot be faked; the limit slows down probing | Answering `201` for existing e-mails |
-| D-16 | Proposed | 5 requests per minute per IP for login and for register (separate counters); access token 60 minutes; password 8 to 128 characters | plan.md names these rules without values | Longer tokens; composition rules for passwords |
+| D-15 | Accepted | Registering an existing e-mail answers `409`; registration is rate limited | Without e-mail verification a new account cannot be faked; the limit slows down probing | Answering `201` for existing e-mails |
+| D-16 | Accepted | 5 requests per minute per IP for login and for register (separate counters); access token 60 minutes; password 8 to 128 characters | plan.md names these rules without values | Longer tokens; composition rules for passwords |

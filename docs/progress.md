@@ -8,7 +8,7 @@ Plan and decisions D-01 to D-13 approved by the owner.
 
 Solution, health check, throw-away test databases and the CI workflow. The owner pushed it and CI passed.
 
-## Stage 2: authentication and wallet (2026-12-13), waiting for approval
+## Stage 2: authentication and wallet (2026-12-13), done
 
 Done:
 - First migration `InitialCreate`: `Users` and `Wallets` with unique indexes and `Balance >= 0`.
@@ -20,15 +20,15 @@ Verified locally: 15 unit and 25 integration tests pass, three runs in a row. Wi
 parallel-guess test fails (1 counted failure instead of 5). Register, login and wallet were also tried
 against the running API on a temporary database, which was dropped afterwards.
 
-Not verified: CI has not run for this stage.
+Committed by the owner; the CI result for that commit has not been checked here.
 
-Open:
-- The build reports `NU1903` for `Microsoft.Bcl.Cryptography` 10.0.2 (transitive; CVE-2026-128145, denial of
-  service, published 2026-12-10, fixed in 10.0.16). Fixing it needs a direct package reference, which waits
-  for the owner's approval.
-- D-15 and D-16 are proposed.
+Follow-up after stage 2:
+- Added a direct reference to `Microsoft.Bcl.Cryptography` 10.0.16 to fix `NU1903` (CVE-2026-128145, denial of
+  service, in the transitive 10.0.2). Verified: Release rebuild with 0 warnings, no vulnerable packages
+  reported, 15 unit and 25 integration tests pass.
+- D-15 and D-16 accepted.
 
-Next: stage 3 (deposit and withdraw).
+Next: stage 3 (deposit and withdraw), after the owner's approval.
 
 ## Running locally
 
@@ -50,4 +50,5 @@ dotnet test WalletApi.slnx
 
 ## Packages
 
-All packages approved for stages 1 and 2 are installed, in the versions of `appointment-system`.
+All packages approved for stages 1 and 2 are installed, in the versions of `appointment-system`. In addition,
+`Microsoft.Bcl.Cryptography` 10.0.16 is referenced for the security fix above.
