@@ -1,6 +1,6 @@
 # Plan
 
-Status: **proposed**, waiting for approval. Open choices are listed in [decisions.md](decisions.md).
+Status: **approved** (2026-12-13). Decisions are recorded in [decisions.md](decisions.md).
 
 ## Scope
 
@@ -103,7 +103,7 @@ the client retries with the same key.
 | Insufficient funds | `422` |
 | Transfer to own wallet | `422` |
 | Recipient wallet does not exist | `404` |
-| Daily outgoing transfer limit exceeded (if approved) | `422` |
+| Daily outgoing transfer limit exceeded | `422` |
 
 The daily limit is checked while the sender's wallet is locked, so parallel transfers cannot pass it together.
 

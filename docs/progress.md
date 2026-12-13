@@ -1,32 +1,45 @@
 # Progress
 
-## Stage 0: planning (2026-12-13), waiting for approval
+## Stage 0: planning (2026-12-13), done
+
+Plan and decisions D-01 to D-13 approved by the owner.
+
+## Stage 1: skeleton and CI (2026-12-13), waiting for approval
 
 Done:
-- Checked the repository: one initial commit (`.gitignore`, MIT `LICENSE`), branch `main`, no code yet.
-- Checked the tools: .NET SDK 10.0.401 (runtime 10.0.12); global `dotnet-ef` 10.0.15.
-- Checked SQL Server: instance `.` answers with Windows authentication, 2022 Developer (16.0.1230.4).
-- Read the layout of `appointment-system` for reference.
-- Wrote `CLAUDE.md`, `plan.md`, `decisions.md`, `progress.md`.
+- Verified that the Windows login can create and drop databases on `.`.
+- Solution with the API project and two test projects; local tool `dotnet-ef` 10.0.15.
+- `GET /api/health` with a real database check; ProblemDetails for errors; startup fails without a connection string.
+- `AmountRules` (first domain rule, limit is D-14, proposed).
+- Integration test host that creates a throw-away database from `TEST_SQLSERVER` and drops it.
+- CI workflow `.github/workflows/ci.yml`.
 
-Not done: no code, no packages, no tests. Permission to create databases on `.` is not verified yet.
+Verified locally: Release build with 0 warnings; 8 unit and 3 integration tests pass; no test database left
+behind; the running API answered `200 Healthy`; without a connection string it refuses to start.
 
-Next: after approval, stage 1 (skeleton and CI).
+Not verified: the CI workflow has never run. It runs for the first time when the owner pushes.
 
-## Packages to approve for stage 1 and 2
+Next: stage 2 (authentication and wallet).
 
-Same versions as `appointment-system`:
+## Running locally
 
-| Package | Version | Used in |
-|---|---|---|
-| `Microsoft.EntityFrameworkCore.SqlServer` | 10.0.15 | API |
-| `Microsoft.EntityFrameworkCore.Design` | 10.0.15 | API (migrations) |
-| `Microsoft.AspNetCore.Authentication.JwtBearer` | 10.0.12 | API |
-| `Microsoft.AspNetCore.OpenApi` | 10.0.12 | API |
-| `Swashbuckle.AspNetCore.SwaggerUI` | 11.0.1 | API (development UI) |
-| `xunit` | 2.9.3 | tests |
-| `xunit.runner.visualstudio` | 3.1.4 | tests |
-| `Microsoft.NET.Test.Sdk` | 17.14.1 | tests |
-| `coverlet.collector` | 6.0.4 | tests |
-| `Microsoft.AspNetCore.Mvc.Testing` | 10.0.12 | integration tests |
-| `dotnet-ef` (local tool) | 10.0.15 | migrations |
+```powershell
+dotnet user-secrets set "ConnectionStrings:Default" "<connection string with a database name>" --project src/WalletApi
+dotnet run --project src/WalletApi
+```
+
+Tests need `TEST_SQLSERVER` (a connection string without a database name):
+
+```powershell
+dotnet test WalletApi.slnx
+```
+
+## Packages approved for stages 1 and 2
+
+Added in stage 1: `Microsoft.EntityFrameworkCore.SqlServer` 10.0.15, `xunit` 2.9.3,
+`xunit.runner.visualstudio` 3.1.4, `Microsoft.NET.Test.Sdk` 17.14.1, `coverlet.collector` 6.0.4,
+`Microsoft.AspNetCore.Mvc.Testing` 10.0.12, `dotnet-ef` 10.0.15 (local tool).
+
+For stage 2: `Microsoft.EntityFrameworkCore.Design` 10.0.15,
+`Microsoft.AspNetCore.Authentication.JwtBearer` 10.0.12, `Microsoft.AspNetCore.OpenApi` 10.0.12,
+`Swashbuckle.AspNetCore.SwaggerUI` 11.0.1.

@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the run that is still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      # Throw-away SQL Server for the integration tests. The password is generated for this run only
+      # and masked in the logs, so there is no password in the repository and no secret to set up.
+      - name: Start SQL Server
+        shell: bash
+        run: |
+          password="Ci-$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          docker run -d --name sql -p 1433:1433 \
+            -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="$password" \
+            mcr.microsoft.com/mssql/server:2022-latest
+          for i in $(seq 1 30); do
+            if docker exec sql /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$password" -Q "SELECT 1" -b -o /dev/null; then
+              echo "SQL Server is ready."
+              echo "TEST_SQLSERVER=Server=localhost,1433;User Id=sa;Password=$password;TrustServerCertificate=True" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            sleep 3
+          done
+          docker logs sql
+          exit 1
+
+      - name: Restore
+        run: dotnet restore WalletApi.slnx
+
+      - name: Build
+        run: dotnet build WalletApi.slnx --configuration Release --no-restore
+
+      - name: Unit tests
+        run: dotnet test tests/WalletApi.UnitTests --configuration Release --no-build
+
+      - name: Integration tests (real SQL Server)
+        run: dotnet test tests/WalletApi.IntegrationTests --configuration Release --no-build
