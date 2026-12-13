@@ -116,8 +116,8 @@ The daily limit is checked while the sender's wallet is locked, so parallel tran
 
 ### Ledger immutability
 No update or delete path in the code, plus a database trigger that rejects `UPDATE` and `DELETE` on
-`LedgerEntries` and `Transactions`. A database administrator can still disable the trigger; the README will
-say so.
+`LedgerEntries` and `Transactions`. A database administrator can still get around them; see
+[known-limitations.md](known-limitations.md), which the README will point to.
 
 ### Authentication and abuse
 - Passwords hashed with ASP.NET Core's `PasswordHasher` (part of the shared framework).

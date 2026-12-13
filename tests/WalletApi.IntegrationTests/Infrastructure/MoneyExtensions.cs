@@ -43,39 +43,60 @@ public static class MoneyExtensions
         client.SendMoneyAsync(Transfers, new TransferRequest(recipient, amount), key ?? NewKey());
 
     /// <summary>
-    /// Checks every transaction in the database: a transfer has two entries that sum to zero, a deposit
-    /// or withdrawal has exactly one. Also checks each wallet's daily total against its ledger.
+    /// Checks the whole database: every wallet's balance equals the sum of its entries and every
+    /// BalanceAfter is the running total; a transfer has two entries that sum to zero; a deposit or
+    /// withdrawal has exactly one, with the right sign; each daily total matches that day's transfers.
     /// </summary>
-    public static async Task AssertAllTransactionsAreCompleteAsync(this ApiFactory factory)
+    public static async Task AssertSystemIsConsistentAsync(this ApiFactory factory)
     {
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
+        var wallets = await db.Wallets.AsNoTracking().ToListAsync();
         var transactions = await db.Transactions.AsNoTracking().ToListAsync();
-        var entries = (await db.LedgerEntries.AsNoTracking().ToListAsync()).ToLookup(e => e.TransactionId);
+        var allEntries = await db.LedgerEntries.AsNoTracking().OrderBy(entry => entry.Id).ToListAsync();
+        var byTransaction = allEntries.ToLookup(entry => entry.TransactionId);
+        var byWallet = allEntries.ToLookup(entry => entry.WalletId);
 
-        foreach (var transaction in transactions)
+        foreach (var wallet in wallets)
         {
-            var own = entries[transaction.Id].ToList();
-            if (transaction.Type == TransactionType.Transfer)
+            long running = 0;
+            foreach (var entry in byWallet[wallet.Id])
             {
-                Assert.Equal(2, own.Count);
-                Assert.Equal(0, own.Sum(entry => entry.Amount));
-                Assert.Equal(transaction.Amount, own.Max(entry => entry.Amount));
+                running += entry.Amount;
+                Assert.Equal(running, entry.BalanceAfter);
             }
-            else
-            {
-                Assert.Equal(transaction.Amount, Math.Abs(Assert.Single(own).Amount));
-            }
-        }
 
-        foreach (var wallet in await db.Wallets.AsNoTracking().ToListAsync())
-        {
+            Assert.Equal(running, wallet.Balance);
+
             var sent = transactions
                 .Where(t => t.Type == TransactionType.Transfer && t.InitiatorUserId == wallet.UserId)
                 .Where(t => DateOnly.FromDateTime(t.CreatedAtUtc) == wallet.OutgoingTransferDay)
                 .Sum(t => t.Amount);
             Assert.Equal(sent, wallet.OutgoingTransferTotal);
+        }
+
+        var ownerOf = wallets.ToDictionary(wallet => wallet.Id, wallet => wallet.UserId);
+        foreach (var transaction in transactions)
+        {
+            var entries = byTransaction[transaction.Id].ToList();
+            if (transaction.Type == TransactionType.Transfer)
+            {
+                Assert.Equal(2, entries.Count);
+                Assert.Equal(0, entries.Sum(entry => entry.Amount));
+                // The money leaves the wallet of the user who asked, and arrives in another one.
+                var debit = Assert.Single(entries, entry => entry.Amount == -transaction.Amount);
+                var credit = Assert.Single(entries, entry => entry.Amount == transaction.Amount);
+                Assert.Equal(transaction.InitiatorUserId, ownerOf[debit.WalletId]);
+                Assert.NotEqual(debit.WalletId, credit.WalletId);
+            }
+            else
+            {
+                var entry = Assert.Single(entries);
+                var sign = transaction.Type == TransactionType.Deposit ? 1 : -1;
+                Assert.Equal(sign * transaction.Amount, entry.Amount);
+                Assert.Equal(transaction.InitiatorUserId, ownerOf[entry.WalletId]);
+            }
         }
     }
 

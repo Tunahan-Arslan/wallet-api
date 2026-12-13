@@ -43,13 +43,20 @@ public sealed class TransactionHistory(AppDbContext db, HistoryCursor cursors)
                 entry.Transaction.PublicId,
                 entry.Transaction.Type,
                 entry.Transaction.CreatedAtUtc,
+                // A transfer has a second entry, in the other wallet; deposits and withdrawals have none.
+                // Only that wallet's public id is read: never its owner or its balance.
+                Counterparty = db.LedgerEntries
+                    .Where(other => other.TransactionId == entry.TransactionId && other.WalletId != entry.WalletId)
+                    .Join(db.Wallets, other => other.WalletId, wallet => wallet.Id,
+                        (other, wallet) => (Guid?)wallet.PublicId)
+                    .FirstOrDefault(),
             })
             .ToListAsync(cancellationToken);
 
         var page = rows.Take(pageSize).ToList();
         var items = page
             .Select(row => new HistoryItem(
-                row.PublicId, row.Type.ToString(), row.Amount, row.BalanceAfter, row.CreatedAtUtc))
+                row.PublicId, row.Type.ToString(), row.Amount, row.BalanceAfter, row.CreatedAtUtc, row.Counterparty))
             .ToList();
         var nextCursor = rows.Count > pageSize ? cursors.Encode(walletId, page[^1].Id) : null;
 

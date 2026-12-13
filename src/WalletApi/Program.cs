@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using WalletApi.Common;
 using WalletApi.Common.OpenApi;
 using WalletApi.Data;
@@ -8,11 +9,18 @@ using WalletApi.Features.Wallets;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddSingleton<DatabaseFailureLog>();
 // Read inside the lambda, so that configuration added by the test host is seen.
-builder.Services.AddDbContext<AppDbContext>((services, options) =>
-    options.UseSqlServer(services.GetRequiredService<IConfiguration>().GetConnectionString("Default")));
+builder.Services.AddDbContext<AppDbContext>((services, options) => options
+    .UseSqlServer(services.GetRequiredService<IConfiguration>().GetConnectionString("Default"))
+    // DatabaseFailureLog writes these two as errors itself, leaving out the expected duplicates.
+    .ConfigureWarnings(warnings => warnings.Log(
+        (RelationalEventId.CommandError, LogLevel.Debug), (CoreEventId.SaveChangesFailed, LogLevel.Debug)))
+    .AddInterceptors(services.GetRequiredService<DatabaseFailureLog>()));
 
-builder.Services.AddControllers();
+// Without this, a malformed body is answered with the parser's message, which names internal classes.
+builder.Services.AddControllers()
+    .AddJsonOptions(options => options.AllowInputFormatterExceptionMessages = false);
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<TransientDatabaseExceptionHandler>();

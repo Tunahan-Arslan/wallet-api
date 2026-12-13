@@ -9,7 +9,13 @@ public sealed class TransactionConfiguration : IEntityTypeConfiguration<Transact
 {
     public void Configure(EntityTypeBuilder<Transaction> builder)
     {
-        builder.ToTable(table => table.HasCheckConstraint("CK_Transactions_Amount_Positive", "[Amount] > 0"));
+        builder.ToTable(table =>
+        {
+            table.HasCheckConstraint("CK_Transactions_Amount_Positive", "[Amount] > 0");
+            // Rejects UPDATE and DELETE (created in a migration). Declaring it also makes EF Core insert
+            // without an OUTPUT clause, which SQL Server does not allow on a table with triggers.
+            table.HasTrigger("TR_Transactions_AppendOnly");
+        });
         builder.HasIndex(transaction => transaction.PublicId).IsUnique();
         builder.Property(transaction => transaction.Type).HasConversion<string>().HasMaxLength(20);
 

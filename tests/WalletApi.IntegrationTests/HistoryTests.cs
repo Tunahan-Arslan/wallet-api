@@ -101,6 +101,35 @@ public class HistoryTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Both_sides_of_a_transfer_see_the_other_wallet_and_nobody_else_does()
+    {
+        var alice = factory.CreateClient();
+        var bob = factory.CreateClient();
+        var carol = factory.CreateClient();
+        var aliceWallet = await alice.SignUpWithBalanceAsync(1000);
+        var bobWallet = await bob.SignUpAsync();
+        var carolWallet = await carol.SignUpWithBalanceAsync(50);
+        await alice.WithdrawAsync(10);
+        await alice.TransferAsync(bobWallet, 300);
+        await bob.TransferAsync(aliceWallet, 100);
+
+        var aliceItems = (await PageAsync(alice)).Items;
+        var bobItems = (await PageAsync(bob)).Items;
+        var carolItems = (await PageAsync(carol)).Items;
+
+        // Newest first: transfer from Bob, transfer to Bob, withdrawal, deposit.
+        Assert.Equal([bobWallet, bobWallet, null, null], aliceItems.Select(i => i.CounterpartyWalletId));
+        Assert.Equal([aliceWallet, aliceWallet], bobItems.Select(i => i.CounterpartyWalletId));
+        Assert.Equal((Guid?)null, Assert.Single(carolItems).CounterpartyWalletId);
+
+        // Nothing about the transfer between the others reaches Carol's history.
+        var carolJson = await carol.GetStringAsync(Path);
+        Assert.DoesNotContain(aliceWallet.ToString(), carolJson);
+        Assert.DoesNotContain(bobWallet.ToString(), carolJson);
+        Assert.DoesNotContain(carolWallet.ToString(), await alice.GetStringAsync(Path));
+    }
+
+    [Fact]
     public async Task An_entry_has_exactly_these_fields()
     {
         var client = await UserWithDepositsAsync(1);
@@ -109,7 +138,7 @@ public class HistoryTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var item = json.RootElement.GetProperty("items")[0];
         Assert.Equal(
-            ["transactionId", "type", "amountMinor", "balanceAfterMinor", "createdAtUtc"],
+            ["transactionId", "type", "amountMinor", "balanceAfterMinor", "createdAtUtc", "counterpartyWalletId"],
             item.EnumerateObject().Select(property => property.Name));
         Assert.EndsWith("Z", item.GetProperty("createdAtUtc").GetString());
     }
@@ -184,6 +213,7 @@ public class HistoryTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(full.Skip(start), seen);
         Assert.Equal(seen.Count, seen.Select(item => item.TransactionId).Distinct().Count());
         Assert.True(full.Count > 30, "No write happened during the test.");
+        await factory.AssertSystemIsConsistentAsync();
     }
 
     [Fact]

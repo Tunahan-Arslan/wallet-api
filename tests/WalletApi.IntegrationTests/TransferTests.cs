@@ -44,7 +44,7 @@ public class TransferTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(300, (await bob.GetWalletAsync())!.BalanceMinor);
         Assert.Equal(-300, (await factory.AssertLedgerMatchesBalanceAsync(aliceWallet))[^1].Amount);
         Assert.Equal(300, Assert.Single(await factory.AssertLedgerMatchesBalanceAsync(bobWallet)).Amount);
-        await factory.AssertAllTransactionsAreCompleteAsync();
+        await factory.AssertSystemIsConsistentAsync();
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public class TransferTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         await alice.DepositAsync(1);
         await ReadAsync(await alice.TransferAsync(bobWallet, 101, key));
-        await factory.AssertAllTransactionsAreCompleteAsync();
+        await factory.AssertSystemIsConsistentAsync();
     }
 
     [Fact]
@@ -168,7 +168,7 @@ public class TransferTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(first, await ReadAsync(await alice.TransferAsync(bobWallet, Limit - 1, key)));
         Assert.Equal(Limit, (await alice.GetWalletAsync())!.BalanceMinor);
         Assert.Equal(3, (await factory.AssertLedgerMatchesBalanceAsync(aliceWallet)).Count);
-        await factory.AssertAllTransactionsAreCompleteAsync();
+        await factory.AssertSystemIsConsistentAsync();
     }
 
     [Fact]
@@ -182,7 +182,7 @@ public class TransferTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         // Bob has only received so far, so the whole limit is still free.
         await ReadAsync(await bob.TransferAsync(aliceWallet, Limit));
-        await factory.AssertAllTransactionsAreCompleteAsync();
+        await factory.AssertSystemIsConsistentAsync();
     }
 
     [Fact]

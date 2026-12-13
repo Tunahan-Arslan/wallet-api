@@ -12,12 +12,17 @@ public sealed class LedgerEntryConfiguration : IEntityTypeConfiguration<LedgerEn
         {
             table.HasCheckConstraint("CK_LedgerEntries_Amount_NotZero", "[Amount] <> 0");
             table.HasCheckConstraint("CK_LedgerEntries_BalanceAfter_NotNegative", "[BalanceAfter] >= 0");
+            table.HasTrigger("TR_LedgerEntries_AppendOnly");
         });
 
         // History is read per wallet, newest first. The included columns are everything the query needs
         // from this table: without them SQL Server scans the whole ledger instead of using the index.
         builder.HasIndex(entry => new { entry.WalletId, entry.Id })
             .IncludeProperties(entry => new { entry.TransactionId, entry.Amount, entry.BalanceAfter });
+
+        // Finds the other entry of a transfer (the counterparty in the history) without touching the table.
+        builder.HasIndex(entry => entry.TransactionId)
+            .IncludeProperties(entry => entry.WalletId);
 
         builder.HasOne(entry => entry.Transaction)
             .WithMany()

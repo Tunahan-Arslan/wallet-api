@@ -25,6 +25,7 @@ public class ConcurrencyTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(40, responses.Count(response => response.StatusCode == HttpStatusCode.UnprocessableEntity));
         Assert.Equal(0, (await client.GetWalletAsync())!.BalanceMinor);
         Assert.Equal(11, (await factory.AssertLedgerMatchesBalanceAsync(walletId)).Count);
+        await factory.AssertSystemIsConsistentAsync();
     }
 
     [Fact]
@@ -39,6 +40,7 @@ public class ConcurrencyTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.All(responses, response => Assert.Equal(HttpStatusCode.Created, response.StatusCode));
         Assert.Equal(10_000 + 20 * 70 - 20 * 30, (await client.GetWalletAsync())!.BalanceMinor);
         Assert.Equal(41, (await factory.AssertLedgerMatchesBalanceAsync(walletId)).Count);
+        await factory.AssertSystemIsConsistentAsync();
     }
 
     [Theory]
@@ -66,6 +68,7 @@ public class ConcurrencyTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Single(bodies.Distinct());
         Assert.Equal(expectedBalance, (await client.GetWalletAsync())!.BalanceMinor);
         Assert.Equal(2, (await factory.AssertLedgerMatchesBalanceAsync(walletId)).Count);
+        await factory.AssertSystemIsConsistentAsync();
     }
 
     [Fact]
@@ -80,5 +83,6 @@ public class ConcurrencyTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Single(responses, response => response.StatusCode == HttpStatusCode.Created);
         Assert.Equal(9, responses.Count(response => response.StatusCode == HttpStatusCode.UnprocessableEntity));
         Assert.Single(await factory.AssertLedgerMatchesBalanceAsync(walletId));
+        await factory.AssertSystemIsConsistentAsync();
     }
 }

@@ -46,16 +46,22 @@ namespace WalletApi.Data.Migrations
 
                     b.HasIndex("TransactionId");
 
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("TransactionId"), new[] { "WalletId" });
+
                     b.HasIndex("WalletId", "Id");
 
                     SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("WalletId", "Id"), new[] { "TransactionId", "Amount", "BalanceAfter" });
 
                     b.ToTable("LedgerEntries", t =>
                         {
+                            t.HasTrigger("TR_LedgerEntries_AppendOnly");
+
                             t.HasCheckConstraint("CK_LedgerEntries_Amount_NotZero", "[Amount] <> 0");
 
                             t.HasCheckConstraint("CK_LedgerEntries_BalanceAfter_NotNegative", "[BalanceAfter] >= 0");
                         });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
             modelBuilder.Entity("WalletApi.Domain.Transaction", b =>
@@ -106,8 +112,12 @@ namespace WalletApi.Data.Migrations
 
                     b.ToTable("Transactions", t =>
                         {
+                            t.HasTrigger("TR_Transactions_AppendOnly");
+
                             t.HasCheckConstraint("CK_Transactions_Amount_Positive", "[Amount] > 0");
                         });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
             modelBuilder.Entity("WalletApi.Domain.User", b =>

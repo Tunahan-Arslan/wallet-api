@@ -52,7 +52,7 @@ public class TransferConcurrencyTests(ApiFactory factory) : IClassFixture<ApiFac
         Assert.Equal(20_000, await TotalAsync(alice, bob));
         await factory.AssertLedgerMatchesBalanceAsync(aliceWallet);
         await factory.AssertLedgerMatchesBalanceAsync(bobWallet);
-        await factory.AssertAllTransactionsAreCompleteAsync();
+        await factory.AssertSystemIsConsistentAsync();
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public class TransferConcurrencyTests(ApiFactory factory) : IClassFixture<ApiFac
             await factory.AssertLedgerMatchesBalanceAsync(user.WalletId);
         }
 
-        await factory.AssertAllTransactionsAreCompleteAsync();
+        await factory.AssertSystemIsConsistentAsync();
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public class TransferConcurrencyTests(ApiFactory factory) : IClassFixture<ApiFac
         Assert.Equal(1_000, (await bob.GetWalletAsync())!.BalanceMinor);
         await factory.AssertLedgerMatchesBalanceAsync(aliceWallet);
         await factory.AssertLedgerMatchesBalanceAsync(bobWallet);
-        await factory.AssertAllTransactionsAreCompleteAsync();
+        await factory.AssertSystemIsConsistentAsync();
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public class TransferConcurrencyTests(ApiFactory factory) : IClassFixture<ApiFac
         Assert.Equal(30, responses.Count(r => r.StatusCode == HttpStatusCode.UnprocessableEntity));
         Assert.Equal(Wallet.DailyTransferLimit, (await bob.GetWalletAsync())!.BalanceMinor);
         await factory.AssertLedgerMatchesBalanceAsync(aliceWallet);
-        await factory.AssertAllTransactionsAreCompleteAsync();
+        await factory.AssertSystemIsConsistentAsync();
     }
 
     [Fact]
@@ -153,6 +153,6 @@ public class TransferConcurrencyTests(ApiFactory factory) : IClassFixture<ApiFac
         Assert.Single(bodies.Distinct());
         Assert.Equal(900, (await alice.GetWalletAsync())!.BalanceMinor);
         Assert.Equal(100, (await bob.GetWalletAsync())!.BalanceMinor);
-        await factory.AssertAllTransactionsAreCompleteAsync();
+        await factory.AssertSystemIsConsistentAsync();
     }
 }

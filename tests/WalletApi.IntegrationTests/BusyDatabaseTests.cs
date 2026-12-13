@@ -48,6 +48,7 @@ public class BusyDatabaseTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.Created, (await client.WithdrawAsync(100, key)).StatusCode);
         Assert.Equal(900, (await client.GetWalletAsync())!.BalanceMinor);
         await factory.AssertLedgerMatchesBalanceAsync(walletId);
+        await factory.AssertSystemIsConsistentAsync();
     }
 
     [Fact]
@@ -69,5 +70,6 @@ public class BusyDatabaseTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.Created, (await client.WithdrawAsync(100, key)).StatusCode);
         Assert.Equal(900, (await client.GetWalletAsync())!.BalanceMinor);
         await factory.AssertLedgerMatchesBalanceAsync(walletId);
+        await factory.AssertSystemIsConsistentAsync();
     }
 }

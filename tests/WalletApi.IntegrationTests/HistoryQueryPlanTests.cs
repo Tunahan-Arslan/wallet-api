@@ -87,12 +87,18 @@ public class HistoryQueryPlanTests(ApiFactory factory, ITestOutputHelper output)
                 $"{(string?)target?.Attribute("Table")} {(string?)target?.Attribute("Index")}");
         }
 
-        var ledger = Assert.Single(operators, op => op.Elements().Elements(Plan + "Object")
-            .Any(o => (string?)o.Attribute("Table") == "[LedgerEntries]"));
-        Assert.Equal("Index Seek", (string)ledger.Attribute("PhysicalOp")!);
-        Assert.Equal(Index, (string?)ledger.Elements().Elements(Plan + "Object").Single().Attribute("Index"));
+        // The ledger is read twice: for the page, and for the other side of each transfer. Both must be
+        // index seeks.
+        var ledger = operators.Where(op => op.Elements().Elements(Plan + "Object")
+            .Any(o => (string?)o.Attribute("Table") == "[LedgerEntries]")).ToList();
+        Assert.Equal(2, ledger.Count);
+        Assert.All(ledger, op => Assert.Equal("Index Seek", (string)op.Attribute("PhysicalOp")!));
+        var page = Assert.Single(ledger, op => (string?)op.Elements().Elements(Plan + "Object").Single()
+            .Attribute("Index") == Index);
         // One page plus the row that tells whether there is another one, and not a row more.
-        Assert.Equal(21, Counter(ledger, "ActualRowsRead"));
+        Assert.Equal(21, Counter(page, "ActualRowsRead"));
+        var counterparty = Assert.Single(ledger, op => op != page);
+        Assert.InRange(Counter(counterparty, "ActualRowsRead"), 0, 2 * 21);
         Assert.DoesNotContain(operators, op => (string)op.Attribute("PhysicalOp")! == "Sort");
     }
 

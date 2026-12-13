@@ -62,7 +62,7 @@ Experiments (temporary code changes, reverted afterwards):
 
 Committed by the owner. D-19 and D-20 accepted.
 
-## Stage 5: history (2026-12-13), waiting for approval
+## Stage 5: history (2026-12-13), done
 
 Done:
 - `GET /api/wallet/transactions` with keyset pagination and an opaque cursor.
@@ -73,15 +73,30 @@ endpoint sends and checks the real execution plan: an index seek reading 21 rows
 index change the same test showed a clustered index scan of 50,021 rows. Paging was also tried against the
 running API, including a restart between two pages.
 
+Committed by the owner. D-21, D-22 and D-23 accepted.
+
+## Stage 6: hardening (2026-12-13), waiting for approval
+
+Done:
+- D-21: `counterpartyWalletId` in the history (migration `CoverCounterpartyLookup` keeps the lookup an index seek).
+- Migration `MakeLedgerAppendOnly`: triggers reject `UPDATE` and `DELETE` on `Transactions` and `LedgerEntries`.
+- Expected duplicates are no longer logged as errors (D-24).
+- Malformed bodies no longer return parser messages with class names (D-25).
+- A whole-system consistency check, run at the end of the concurrency tests.
+- Tests for error response leaks, secrets in logs, and Swagger/OpenAPI only in Development.
+- [known-limitations.md](known-limitations.md).
+
+Security review: no vulnerable packages reported; the only password-like values in the repository are test
+values in the test projects. Findings fixed: class names in `400` answers, e-mail addresses in the log on a
+second registration. Finding documented, not fixed: `TRUNCATE TABLE LedgerEntries` gets past the triggers.
+
+Verified locally: 37 unit and 125 integration tests pass, five runs in a row.
+
 Not verified: CI has not run for this stage.
 
-Open:
-- D-21 (counterparty in the history) waits for approval and is not implemented; D-22 and D-23 are proposed.
-- The ledger is not yet protected by triggers (stage 6).
-- A replayed or reused key makes EF Core log an `fail:` entry for the expected unique index violation
-  (stage 6).
+Open: D-24 and D-25 are proposed.
 
-Next: stage 6 (hardening), after the owner's approval.
+Next: stage 7 (portfolio finish), after the owner's approval.
 
 ## Running locally
 
