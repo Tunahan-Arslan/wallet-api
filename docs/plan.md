@@ -95,6 +95,13 @@ the client retries with the same key.
 - Same key and different request: `422`.
 - A failed operation (for example insufficient funds) rolls back, so it does not use up the key.
 
+### History
+Keyset pagination over the caller's ledger entries, newest first: "entries with an id below the cursor",
+never `OFFSET`. The index on `LedgerEntries (WalletId, Id)` includes the other columns the query reads, so a
+page costs the same however old it is. Entries of one wallet are inserted only while it is locked, so their
+ids follow commit order and paging cannot skip entries. `createdAtUtc` is when the request arrived; under
+contention it can differ slightly from that order.
+
 ### Business rules
 | Case | Answer |
 |---|---|

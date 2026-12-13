@@ -42,7 +42,7 @@ updates (both tests fail); the lock was restored. The running API was also tried
 
 Committed by the owner. D-17 and D-18 accepted.
 
-## Stage 4: transfer (2026-12-13), waiting for approval
+## Stage 4: transfer (2026-12-13), done
 
 Done:
 - `POST /api/transfers`: both wallets locked in ascending `Id` order, two ledger entries that sum to zero,
@@ -60,15 +60,28 @@ Experiments (temporary code changes, reverted afterwards):
 - Sender locked first (no common order): the opposite-direction tests fail with `503`; the log shows SQL Server
   deadlock errors (1205) and no command timeouts.
 
+Committed by the owner. D-19 and D-20 accepted.
+
+## Stage 5: history (2026-12-13), waiting for approval
+
+Done:
+- `GET /api/wallet/transactions` with keyset pagination and an opaque cursor.
+- Migration `CoverHistoryQuery`: the history index now covers the query.
+
+Verified locally: 37 unit and 97 integration tests pass, five runs in a row. A test captures the SQL the
+endpoint sends and checks the real execution plan: an index seek reading 21 rows for a page of 20. Before the
+index change the same test showed a clustered index scan of 50,021 rows. Paging was also tried against the
+running API, including a restart between two pages.
+
 Not verified: CI has not run for this stage.
 
 Open:
-- D-19 and D-20 are proposed.
+- D-21 (counterparty in the history) waits for approval and is not implemented; D-22 and D-23 are proposed.
 - The ledger is not yet protected by triggers (stage 6).
 - A replayed or reused key makes EF Core log an `fail:` entry for the expected unique index violation
   (stage 6).
 
-Next: stage 5 (history), after the owner's approval.
+Next: stage 6 (hardening), after the owner's approval.
 
 ## Running locally
 

@@ -48,6 +48,8 @@ namespace WalletApi.Data.Migrations
 
                     b.HasIndex("WalletId", "Id");
 
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("WalletId", "Id"), new[] { "TransactionId", "Amount", "BalanceAfter" });
+
                     b.ToTable("LedgerEntries", t =>
                         {
                             t.HasCheckConstraint("CK_LedgerEntries_Amount_NotZero", "[Amount] <> 0");

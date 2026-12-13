@@ -14,8 +14,10 @@ public sealed class LedgerEntryConfiguration : IEntityTypeConfiguration<LedgerEn
             table.HasCheckConstraint("CK_LedgerEntries_BalanceAfter_NotNegative", "[BalanceAfter] >= 0");
         });
 
-        // History is read per wallet, newest first.
-        builder.HasIndex(entry => new { entry.WalletId, entry.Id });
+        // History is read per wallet, newest first. The included columns are everything the query needs
+        // from this table: without them SQL Server scans the whole ledger instead of using the index.
+        builder.HasIndex(entry => new { entry.WalletId, entry.Id })
+            .IncludeProperties(entry => new { entry.TransactionId, entry.Amount, entry.BalanceAfter });
 
         builder.HasOne(entry => entry.Transaction)
             .WithMany()

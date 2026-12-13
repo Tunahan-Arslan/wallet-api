@@ -21,6 +21,10 @@ builder.Services.AddWalletAuth();
 builder.Services.AddScoped<IdempotentTransactions>();
 builder.Services.AddScoped<WalletOperations>();
 builder.Services.AddScoped<TransferService>();
+// Encrypts and signs the history cursor.
+builder.Services.AddDataProtection();
+builder.Services.AddSingleton<HistoryCursor>();
+builder.Services.AddScoped<TransactionHistory>();
 
 var app = builder.Build();
 
