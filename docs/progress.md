@@ -28,7 +28,27 @@ Follow-up after stage 2:
   reported, 15 unit and 25 integration tests pass.
 - D-15 and D-16 accepted.
 
-Next: stage 3 (deposit and withdraw), after the owner's approval.
+## Stage 3: deposit and withdraw (2026-12-13), waiting for approval
+
+Done:
+- Migration `AddTransactionsAndLedger`: `Transactions` (unique per user and idempotency key) and `LedgerEntries`.
+- `POST /api/wallet/deposits` and `POST /api/wallet/withdrawals`: idempotency key claimed first, then the wallet
+  row is locked, then balance and signed ledger entry are written in one database transaction.
+- `503` + `Retry-After` for deadlocks, lock timeouts and command timeouts.
+
+Verified locally: 33 unit and 51 integration tests pass, five runs in a row. With the wallet lock removed,
+50 parallel withdrawals of 100 from a balance of 1000 all succeed and parallel deposits and withdrawals lose
+updates (both tests fail); the lock was restored. The running API was also tried on a temporary database.
+
+Not verified: CI has not run for this stage.
+
+Open:
+- D-17 and D-18 are proposed.
+- The ledger is not yet protected by triggers (stage 6).
+- A replayed or reused key makes EF Core log an `fail:` entry for the expected unique index violation. It is
+  harmless but noisy; to be cleaned up in stage 6.
+
+Next: stage 4 (transfer), after the owner's approval.
 
 ## Running locally
 
