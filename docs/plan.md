@@ -147,7 +147,7 @@ While building them, the lock is removed once to confirm that the test fails wit
 
 **CI** (GitHub Actions, `ubuntu-latest`): start a SQL Server 2022 container with a password generated and
 masked for that run, set `TEST_SQLSERVER`, then restore, build, unit tests, integration tests. No repository
-secret is needed. Docker is used only in CI. Local tests run on Windows against `.`, CI on Linux.
+secret is needed. Docker is used only in CI. Local tests run against a locally installed SQL Server, CI on Linux.
 
 ## Stages
 

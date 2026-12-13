@@ -1,0 +1,108 @@
+### Example requests for wallet-api, for Visual Studio or the VS Code "REST Client" extension.
+### Start the API first (see README), then send the requests from top to bottom.
+### No real token or key belongs in this file: tokens are taken from the login responses.
+
+@baseUrl=http://localhost:5080
+# A made-up password for the two local demo users. Do not use a password of your own.
+@demoPassword=local-demo-only
+# Sending this key twice shows that a repeated request moves no money.
+@repeatKey=demo-deposit-0001
+
+### Health check
+GET {{baseUrl}}/api/health
+
+### Register Alice (409 if she already exists: go on with the login)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{ "email": "alice@example.com", "password": "{{demoPassword}}" }
+
+### Register Bob
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{ "email": "bob@example.com", "password": "{{demoPassword}}" }
+
+### Log in as Alice
+# @name alice
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "alice@example.com", "password": "{{demoPassword}}" }
+
+### Log in as Bob
+# @name bob
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "bob@example.com", "password": "{{demoPassword}}" }
+
+### Bob's wallet (his walletId is used as the recipient below)
+# @name bobWallet
+GET {{baseUrl}}/api/wallet
+Authorization: Bearer {{bob.response.body.$.accessToken}}
+
+### Deposit
+POST {{baseUrl}}/api/wallet/deposits
+Authorization: Bearer {{alice.response.body.$.accessToken}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{ "amountMinor": 100000 }
+
+### Deposit with a fixed key
+POST {{baseUrl}}/api/wallet/deposits
+Authorization: Bearer {{alice.response.body.$.accessToken}}
+Idempotency-Key: {{repeatKey}}
+Content-Type: application/json
+
+{ "amountMinor": 500 }
+
+### The same request again: same answer, nothing moves
+POST {{baseUrl}}/api/wallet/deposits
+Authorization: Bearer {{alice.response.body.$.accessToken}}
+Idempotency-Key: {{repeatKey}}
+Content-Type: application/json
+
+{ "amountMinor": 500 }
+
+### The same key with another amount: 422
+POST {{baseUrl}}/api/wallet/deposits
+Authorization: Bearer {{alice.response.body.$.accessToken}}
+Idempotency-Key: {{repeatKey}}
+Content-Type: application/json
+
+{ "amountMinor": 600 }
+
+### Withdraw
+POST {{baseUrl}}/api/wallet/withdrawals
+Authorization: Bearer {{alice.response.body.$.accessToken}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{ "amountMinor": 1000 }
+
+### Transfer from Alice to Bob
+POST {{baseUrl}}/api/transfers
+Authorization: Bearer {{alice.response.body.$.accessToken}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{ "recipientWalletId": "{{bobWallet.response.body.$.walletId}}", "amountMinor": 2500 }
+
+### Alice's balance
+GET {{baseUrl}}/api/wallet
+Authorization: Bearer {{alice.response.body.$.accessToken}}
+
+### Alice's history, first page
+# @name history
+GET {{baseUrl}}/api/wallet/transactions?limit=2
+Authorization: Bearer {{alice.response.body.$.accessToken}}
+
+### Next page
+GET {{baseUrl}}/api/wallet/transactions?limit=2&cursor={{history.response.body.$.nextCursor}}
+Authorization: Bearer {{alice.response.body.$.accessToken}}
+
+### Bob sees the incoming transfer
+GET {{baseUrl}}/api/wallet/transactions
+Authorization: Bearer {{bob.response.body.$.accessToken}}

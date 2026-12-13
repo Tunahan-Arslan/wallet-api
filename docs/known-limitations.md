@@ -32,6 +32,10 @@ running it anywhere but on a developer machine.
 - In a real deployment the API's database login should not have `ALTER` permission, and migrations should run
   with a different login.
 
+## Logging
+- If Entity Framework's log level is turned up to `Debug`, the message of a duplicate-key error can contain an
+  e-mail address (the value that was refused). It is not written at the default level.
+
 ## Hosting
 - The API does not redirect to HTTPS, send HSTS or add other security headers. The hosting setup must
   provide TLS.

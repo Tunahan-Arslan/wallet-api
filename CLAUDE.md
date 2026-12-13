@@ -22,8 +22,9 @@ Stack: .NET 10, ASP.NET Core Web API, EF Core, SQL Server, xUnit, GitHub Actions
 - `docs/plan.md`: scope, architecture, safety design, test strategy, stages.
 - `docs/decisions.md`: decision log. `Proposed` entries are not approved yet.
 - `docs/progress.md`: what is done, what is next.
+- `docs/known-limitations.md`: what is deliberately not handled.
 
 ## Environment
 
-- .NET SDK 10.0.401, SQL Server 2022 Developer on the default instance (`.`), Windows authentication. No Docker.
-- The sibling folder `../appointment-system` is a structural reference only. This project must not depend on it.
+- .NET 10 SDK and SQL Server 2022 or later. No Docker for local development.
+- Integration tests read the server from the `TEST_SQLSERVER` environment variable.
