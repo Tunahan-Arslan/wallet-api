@@ -58,7 +58,7 @@ Controllers call a feature service; the service uses the `DbContext` directly (n
 | Table | Main columns | Rules enforced by the database |
 |---|---|---|
 | `Users` | `Id`, `Email`, `PasswordHash` | unique `Email` |
-| `Wallets` | `Id`, `PublicId`, `UserId`, `Balance` | unique `UserId`, unique `PublicId`, `Balance >= 0` |
+| `Wallets` | `Id`, `PublicId`, `UserId`, `Balance`, `OutgoingTransferDay`, `OutgoingTransferTotal` | unique `UserId`, unique `PublicId`, `Balance >= 0` |
 | `Transactions` | `Id`, `PublicId`, `Type`, `Amount`, `InitiatorUserId`, `IdempotencyKey`, `RequestHash`, `CreatedAt` | unique (`InitiatorUserId`, `IdempotencyKey`), `Amount > 0` |
 | `LedgerEntries` | `Id`, `TransactionId`, `WalletId`, `Amount` (signed), `BalanceAfter` | `Amount <> 0`, `BalanceAfter >= 0`, no update or delete |
 

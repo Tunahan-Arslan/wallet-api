@@ -58,6 +58,40 @@ public class WalletTests
         Assert.Throws<OverflowException>(() => wallet.Post(NewTransaction(), 1));
     }
 
+    private static readonly DateOnly Today = new(2026, 3, 10);
+
+    [Fact]
+    public void Transfers_up_to_exactly_the_daily_limit_are_allowed()
+    {
+        var wallet = NewWallet();
+
+        Assert.True(wallet.TryCountOutgoingTransfer(Wallet.DailyTransferLimit - 1, Today));
+        Assert.True(wallet.TryCountOutgoingTransfer(1, Today));
+        Assert.False(wallet.TryCountOutgoingTransfer(1, Today));
+        Assert.Equal(Wallet.DailyTransferLimit, wallet.OutgoingTransferTotal);
+    }
+
+    [Fact]
+    public void A_refused_transfer_is_not_counted()
+    {
+        var wallet = NewWallet();
+        wallet.TryCountOutgoingTransfer(100, Today);
+
+        Assert.False(wallet.TryCountOutgoingTransfer(Wallet.DailyTransferLimit, Today));
+        Assert.False(wallet.TryCountOutgoingTransfer(long.MaxValue, Today));
+        Assert.Equal(100, wallet.OutgoingTransferTotal);
+    }
+
+    [Fact]
+    public void The_daily_total_starts_again_on_the_next_day()
+    {
+        var wallet = NewWallet();
+        wallet.TryCountOutgoingTransfer(Wallet.DailyTransferLimit, Today);
+
+        Assert.True(wallet.TryCountOutgoingTransfer(Wallet.DailyTransferLimit, Today.AddDays(1)));
+        Assert.Equal(Today.AddDays(1), wallet.OutgoingTransferDay);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]

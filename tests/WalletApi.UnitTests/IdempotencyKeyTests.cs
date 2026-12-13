@@ -35,4 +35,15 @@ public class IdempotencyKeyTests
         Assert.NotEqual(hash, IdempotencyKey.HashRequest("Withdrawal", 100));
         Assert.NotEqual(hash, IdempotencyKey.HashRequest("Deposit", 101));
     }
+
+    [Fact]
+    public void The_hash_of_a_transfer_depends_on_the_recipient()
+    {
+        var recipient = Guid.NewGuid();
+
+        var hash = IdempotencyKey.HashRequest("Transfer", 100, recipient);
+
+        Assert.Equal(hash, IdempotencyKey.HashRequest("Transfer", 100, recipient));
+        Assert.NotEqual(hash, IdempotencyKey.HashRequest("Transfer", 100, Guid.NewGuid()));
+    }
 }

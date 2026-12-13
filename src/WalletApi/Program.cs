@@ -3,6 +3,7 @@ using WalletApi.Common;
 using WalletApi.Common.OpenApi;
 using WalletApi.Data;
 using WalletApi.Features.Auth;
+using WalletApi.Features.Transfers;
 using WalletApi.Features.Wallets;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -17,7 +18,9 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<TransientDatabaseExceptionHandler>();
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 builder.Services.AddWalletAuth();
+builder.Services.AddScoped<IdempotentTransactions>();
 builder.Services.AddScoped<WalletOperations>();
+builder.Services.AddScoped<TransferService>();
 
 var app = builder.Build();
 

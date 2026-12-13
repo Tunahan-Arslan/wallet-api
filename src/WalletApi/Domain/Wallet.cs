@@ -5,6 +5,9 @@ public sealed class Wallet
 {
     public const string Currency = "TRY";
 
+    /// <summary>The most one wallet can send to others per UTC day: 50,000.00 TRY.</summary>
+    public const long DailyTransferLimit = 5_000_000;
+
     private Wallet()
     {
     }
@@ -25,6 +28,30 @@ public sealed class Wallet
     public User User { get; private set; } = null!;
 
     public long Balance { get; private set; }
+
+    /// <summary>The UTC day <see cref="OutgoingTransferTotal"/> belongs to; null before the first transfer.</summary>
+    public DateOnly? OutgoingTransferDay { get; private set; }
+
+    public long OutgoingTransferTotal { get; private set; }
+
+    /// <summary>
+    /// Adds an outgoing transfer to the day's total. Returns false, and changes nothing, when it would
+    /// pass the daily limit. Call only while the wallet is locked.
+    /// </summary>
+    public bool TryCountOutgoingTransfer(long amount, DateOnly today)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(amount);
+
+        var sentToday = OutgoingTransferDay == today ? OutgoingTransferTotal : 0;
+        if (amount > DailyTransferLimit - sentToday)
+        {
+            return false;
+        }
+
+        OutgoingTransferDay = today;
+        OutgoingTransferTotal = sentToday + amount;
+        return true;
+    }
 
     /// <summary>
     /// The only way to change the balance: it always produces the matching ledger entry. Returns null,

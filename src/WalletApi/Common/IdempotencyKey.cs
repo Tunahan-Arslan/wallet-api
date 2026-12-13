@@ -19,7 +19,14 @@ public static class IdempotencyKey
         key is { Length: > 0 and <= MaxLength } && !key.AsSpan().ContainsAnyExcept(Allowed);
 
     /// <summary>Tells whether a repeated key comes with the same operation and values.</summary>
-    public static byte[] HashRequest(string operation, long amountMinor) =>
-        SHA256.HashData(Encoding.UTF8.GetBytes(
-            string.Create(CultureInfo.InvariantCulture, $"{operation}|{amountMinor}")));
+    public static byte[] HashRequest(string operation, long amountMinor, Guid? recipient = null)
+    {
+        var request = string.Create(CultureInfo.InvariantCulture, $"{operation}|{amountMinor}");
+        if (recipient is not null)
+        {
+            request += $"|{recipient:D}";
+        }
+
+        return SHA256.HashData(Encoding.UTF8.GetBytes(request));
+    }
 }

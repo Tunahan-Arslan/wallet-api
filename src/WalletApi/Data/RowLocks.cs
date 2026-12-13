@@ -15,6 +15,12 @@ public static class RowLocks
             .FromSql($"SELECT * FROM Users WITH (UPDLOCK, ROWLOCK) WHERE Email = {email}")
             .SingleOrDefaultAsync(cancellationToken);
 
+    public static Task<Wallet?> LockWalletByIdAsync(
+        this AppDbContext db, long walletId, CancellationToken cancellationToken) =>
+        db.Wallets
+            .FromSql($"SELECT * FROM Wallets WITH (UPDLOCK, ROWLOCK) WHERE Id = {walletId}")
+            .SingleOrDefaultAsync(cancellationToken);
+
     public static Task<Wallet?> LockWalletByUserIdAsync(
         this AppDbContext db, long userId, CancellationToken cancellationToken) =>
         db.Wallets

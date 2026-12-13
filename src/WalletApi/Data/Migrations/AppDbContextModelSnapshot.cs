@@ -155,6 +155,12 @@ namespace WalletApi.Data.Migrations
                     b.Property<long>("Balance")
                         .HasColumnType("bigint");
 
+                    b.Property<DateOnly?>("OutgoingTransferDay")
+                        .HasColumnType("date");
+
+                    b.Property<long>("OutgoingTransferTotal")
+                        .HasColumnType("bigint");
+
                     b.Property<Guid>("PublicId")
                         .HasColumnType("uniqueidentifier");
 

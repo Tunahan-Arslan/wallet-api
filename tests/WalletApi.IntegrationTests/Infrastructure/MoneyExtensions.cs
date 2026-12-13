@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using WalletApi.Common;
 using WalletApi.Data;
 using WalletApi.Domain;
+using WalletApi.Features.Transfers;
 using WalletApi.Features.Wallets;
 
 namespace WalletApi.IntegrationTests.Infrastructure;
@@ -13,6 +14,8 @@ public static class MoneyExtensions
 {
     public const string Deposits = "/api/wallet/deposits";
     public const string Withdrawals = "/api/wallet/withdrawals";
+
+    public const string Transfers = "/api/transfers";
 
     public static string NewKey() => Guid.NewGuid().ToString();
 
@@ -34,6 +37,47 @@ public static class MoneyExtensions
 
     public static Task<HttpResponseMessage> WithdrawAsync(this HttpClient client, long amount, string? key = null) =>
         client.SendMoneyAsync(Withdrawals, new MoneyRequest(amount), key ?? NewKey());
+
+    public static Task<HttpResponseMessage> TransferAsync(
+        this HttpClient client, Guid recipient, long amount, string? key = null) =>
+        client.SendMoneyAsync(Transfers, new TransferRequest(recipient, amount), key ?? NewKey());
+
+    /// <summary>
+    /// Checks every transaction in the database: a transfer has two entries that sum to zero, a deposit
+    /// or withdrawal has exactly one. Also checks each wallet's daily total against its ledger.
+    /// </summary>
+    public static async Task AssertAllTransactionsAreCompleteAsync(this ApiFactory factory)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var transactions = await db.Transactions.AsNoTracking().ToListAsync();
+        var entries = (await db.LedgerEntries.AsNoTracking().ToListAsync()).ToLookup(e => e.TransactionId);
+
+        foreach (var transaction in transactions)
+        {
+            var own = entries[transaction.Id].ToList();
+            if (transaction.Type == TransactionType.Transfer)
+            {
+                Assert.Equal(2, own.Count);
+                Assert.Equal(0, own.Sum(entry => entry.Amount));
+                Assert.Equal(transaction.Amount, own.Max(entry => entry.Amount));
+            }
+            else
+            {
+                Assert.Equal(transaction.Amount, Math.Abs(Assert.Single(own).Amount));
+            }
+        }
+
+        foreach (var wallet in await db.Wallets.AsNoTracking().ToListAsync())
+        {
+            var sent = transactions
+                .Where(t => t.Type == TransactionType.Transfer && t.InitiatorUserId == wallet.UserId)
+                .Where(t => DateOnly.FromDateTime(t.CreatedAtUtc) == wallet.OutgoingTransferDay)
+                .Sum(t => t.Amount);
+            Assert.Equal(sent, wallet.OutgoingTransferTotal);
+        }
+    }
 
     /// <summary>Signs up a new user and deposits the starting balance.</summary>
     public static async Task<Guid> SignUpWithBalanceAsync(this HttpClient client, long balance)
@@ -68,8 +112,10 @@ public static class MoneyExtensions
 
         Assert.Equal(wallet.Balance, running);
 
-        // No transaction without its ledger entry.
-        Assert.Equal(entries.Count, await db.Transactions.CountAsync(t => t.InitiatorUserId == wallet.UserId));
+        // No transaction without a ledger entry.
+        Assert.False(await db.Transactions.AnyAsync(
+            t => t.InitiatorUserId == wallet.UserId
+                && !db.LedgerEntries.Any(entry => entry.TransactionId == t.Id && entry.WalletId == wallet.Id)));
 
         return entries;
     }

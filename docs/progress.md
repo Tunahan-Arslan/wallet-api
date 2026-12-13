@@ -28,7 +28,7 @@ Follow-up after stage 2:
   reported, 15 unit and 25 integration tests pass.
 - D-15 and D-16 accepted.
 
-## Stage 3: deposit and withdraw (2026-12-13), waiting for approval
+## Stage 3: deposit and withdraw (2026-12-13), done
 
 Done:
 - Migration `AddTransactionsAndLedger`: `Transactions` (unique per user and idempotency key) and `LedgerEntries`.
@@ -40,15 +40,35 @@ Verified locally: 33 unit and 51 integration tests pass, five runs in a row. Wit
 50 parallel withdrawals of 100 from a balance of 1000 all succeed and parallel deposits and withdrawals lose
 updates (both tests fail); the lock was restored. The running API was also tried on a temporary database.
 
+Committed by the owner. D-17 and D-18 accepted.
+
+## Stage 4: transfer (2026-12-13), waiting for approval
+
+Done:
+- `POST /api/transfers`: both wallets locked in ascending `Id` order, two ledger entries that sum to zero,
+  daily limit of 50,000 TRY per UTC day checked under the sender's lock.
+- Migration `AddDailyTransferTotal`.
+- Idempotency handling moved to `IdempotentTransactions`, shared with deposits and withdrawals.
+
+Verified locally: 37 unit and 71 integration tests pass, eight runs in a row. The running API was also tried on
+a temporary database.
+
+Experiments (temporary code changes, reverted afterwards):
+- Sender wallet read without a lock: 40 of 40 parallel transfers succeed where 10 are allowed, both for the
+  balance and for the daily limit.
+- Higher `Id` locked first for everyone: tests still pass, because the order is still the same for all.
+- Sender locked first (no common order): the opposite-direction tests fail with `503`; the log shows SQL Server
+  deadlock errors (1205) and no command timeouts.
+
 Not verified: CI has not run for this stage.
 
 Open:
-- D-17 and D-18 are proposed.
+- D-19 and D-20 are proposed.
 - The ledger is not yet protected by triggers (stage 6).
-- A replayed or reused key makes EF Core log an `fail:` entry for the expected unique index violation. It is
-  harmless but noisy; to be cleaned up in stage 6.
+- A replayed or reused key makes EF Core log an `fail:` entry for the expected unique index violation
+  (stage 6).
 
-Next: stage 4 (transfer), after the owner's approval.
+Next: stage 5 (history), after the owner's approval.
 
 ## Running locally
 

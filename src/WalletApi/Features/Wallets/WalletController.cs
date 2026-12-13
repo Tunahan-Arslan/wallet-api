@@ -53,19 +53,7 @@ public sealed class WalletController(AppDbContext db, WalletOperations operation
     private async Task<IActionResult> ExecuteAsync(
         TransactionType type, MoneyRequest request, string? idempotencyKey, CancellationToken cancellationToken)
     {
-        if (!IdempotencyKey.IsValid(idempotencyKey))
-        {
-            ModelState.AddModelError(
-                IdempotencyKey.HeaderName,
-                $"Required: 1 to {IdempotencyKey.MaxLength} letters, digits, '-' or '_'.");
-        }
-
-        if (!AmountRules.IsValid(request.AmountMinor))
-        {
-            ModelState.AddModelError(
-                nameof(request.AmountMinor), $"Must be between 1 and {AmountRules.MaxPerOperation}.");
-        }
-
+        this.ValidateMoneyRequest(idempotencyKey, request.AmountMinor);
         if (!ModelState.IsValid)
         {
             return ValidationProblem(ModelState);
@@ -74,15 +62,6 @@ public sealed class WalletController(AppDbContext db, WalletOperations operation
         var result = await operations.ExecuteAsync(
             User.GetUserId(), type, request.AmountMinor, idempotencyKey!, cancellationToken);
 
-        return result.Error switch
-        {
-            OperationError.None => StatusCode(StatusCodes.Status201Created, result.Response),
-            OperationError.WalletNotFound => Problem(statusCode: StatusCodes.Status404NotFound),
-            OperationError.InsufficientFunds => Problem(
-                statusCode: StatusCodes.Status422UnprocessableEntity, title: "Insufficient funds."),
-            _ => Problem(
-                statusCode: StatusCodes.Status422UnprocessableEntity,
-                title: "This Idempotency-Key was already used for a different request."),
-        };
+        return this.ToActionResult(result);
     }
 }

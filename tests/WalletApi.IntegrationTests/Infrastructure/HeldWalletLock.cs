@@ -37,6 +37,10 @@ public sealed class HeldWalletLock : IAsyncDisposable
         return held;
     }
 
+    /// <summary>Takes the lock on one more wallet in the same transaction.</summary>
+    public Task AlsoLockAsync(Guid walletId) => ExecuteAsync(
+        "SELECT Balance FROM Wallets WITH (UPDLOCK, ROWLOCK) WHERE PublicId = @walletId", ("@walletId", walletId));
+
     /// <summary>Runs SQL inside the transaction that holds the lock.</summary>
     public async Task ExecuteAsync(string sql, params (string Name, object Value)[] parameters)
     {
