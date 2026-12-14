@@ -22,6 +22,8 @@ All planned stages are done; stage 7 is waiting for approval. How to run and tes
   been run from Visual Studio or VS Code.
 - The Mermaid diagrams in the README have not been rendered yet.
 - No vulnerable packages reported (stage 6).
+- The pictures in `docs/screenshots` were taken from Swagger UI of the locally running API. The repeated
+  transfer returned the same body and the money moved once.
 
 ## Notes
 - `Microsoft.Bcl.Cryptography` 10.0.16 is referenced directly to fix `NU1903` (CVE-2026-128145, denial of

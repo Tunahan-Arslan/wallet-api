@@ -15,6 +15,7 @@ real SQL Server.
 ## Contents
 
 - [Features](#features)
+- [Screenshots](#screenshots)
 - [Architecture](#architecture)
 - [Running it](#running-it)
 - [Example requests](#example-requests)
@@ -36,6 +37,21 @@ real SQL Server.
 - Transaction history with keyset pagination and an encrypted, signed cursor.
 - Login rate limit per IP address and temporary account lockout.
 - Errors as `ProblemDetails`, without internal details. A busy database answers `503` with `Retry-After`.
+
+## Screenshots
+
+Swagger UI of the API running locally:
+
+![Swagger UI listing the wallet, transfer and authentication endpoints](docs/screenshots/swagger-ui.png)
+
+The same transfer sent twice with the same `Idempotency-Key`. The second answer has the same status and body,
+down to `transactionId`, `balanceMinor` and `createdAtUtc`; only the `date` response header is newer. The money
+moved once: the sender went from 100,000 to 97,500 and the recipient from 0 to 2,500. The access token is
+replaced by `<token>` in the pictures. Click a picture to enlarge it.
+
+| First request | Sent again |
+|---|---|
+| ![The first transfer answered 201](docs/screenshots/transfer-first.png) | ![The repeated transfer answered 201 with the same body](docs/screenshots/transfer-repeat.png) |
 
 ## Architecture
 
